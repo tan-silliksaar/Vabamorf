@@ -5,6 +5,10 @@
 #include "fssmartptr.h"
 #include "fsstring2.h"
 
+#if defined (__EMSCRIPTEN__) && !defined (UNICODE)
+extern "C" FILE *vabamorf_wasm_fopen(const char *path, const char *mode);
+#endif
+
 CFSString FSFileNametoString(const CFSFileName &FileName)
 {
 	return FileName;
@@ -337,7 +341,11 @@ void CFSFile::Open(const CFSFileName &FileName, const CFSString &szMode)
 	#if defined (UNICODE)
 	m_pFile=_wfopen(FileName, szMode);
 	#else // !UNICODE
+	#if defined (__EMSCRIPTEN__)
+	m_pFile=vabamorf_wasm_fopen(FileName, szMode);
+	#else
 	m_pFile=fopen(FileName, szMode);
+	#endif
 	#endif // UNICODE
 #elif defined (WIN32)
 	if (FileName.IsEmpty() || FileName.GetLength()>MAX_PATH-1) {

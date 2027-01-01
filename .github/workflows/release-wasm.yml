@@ -1,0 +1,28 @@
+name: Release WASM
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Emscripten
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.69
+
+      - name: Build spell-check WASM
+        run: wasm/build.sh
+
+      - name: Test WASM ABI
+        run: node wasm/test_host.mjs
+
+      - name: Upload to Bunny Storage
+        env:
+          BUNNY_KEY: ${{ secrets.BUNNY_KEY }}
+        run: scripts/upload-bunny.sh

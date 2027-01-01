@@ -1,5 +1,7 @@
 # Tools for Estonian morphology
 
+This fork adds a browser spell-check WASM build. See [wasm/ABI.md](wasm/ABI.md) for the C ABI, and `wasm/build.sh` to produce `release/vabamorf-1.wasm`.
+
 * Compiling
   * [Compiling programs and building lexicons from source files](https://github.com/Filosoft/vabamorf/blob/master/doc/make_programs_and_lexicons.md)
   * [Compiling LibreOffice speller](https://github.com/Filosoft/vabamorf/blob/master/apps/plugin/libreoffice/readme.txt)

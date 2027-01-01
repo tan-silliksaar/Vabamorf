@@ -1,3 +1,7 @@
 .vscode/dryrun.log
 .vscode/targets.log
-
+wasm/build/
+release/*.wasm
+apps/cmdline/project/unix/*.ar
+apps/cmdline/project/unix/stlspeller
+apps/cmdline/project/unix/et.dct
