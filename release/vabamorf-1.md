@@ -6,6 +6,7 @@ This document describes the stable C ABI exported by the browser spell-check mod
 | --- | --- |
 | ABI version (`spell_version()`) | `1` |
 | WASM file name | `vabamorf-1.wasm` |
+| Descriptive file name | `vabamorf-1.md` |
 | Text encoding | UTF-8 for every string |
 | Pointers | 32-bit offsets into the module linear memory (`exports.memory`) |
 

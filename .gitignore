@@ -2,6 +2,7 @@
 .vscode/targets.log
 wasm/build/
 release/*.wasm
+release/ABI.md
 apps/cmdline/project/unix/*.ar
 apps/cmdline/project/unix/stlspeller
 apps/cmdline/project/unix/et.dct

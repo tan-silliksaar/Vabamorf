@@ -6,6 +6,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RELEASE_DIR="$ROOT/release"
 VERSION="$(sed -n 's/.*SPELL_ABI_VERSION = \([0-9][0-9]*\).*/\1/p' "$ROOT/wasm/spell_abi.h" | head -n1)"
 WASM_NAME="vabamorf-${VERSION}.wasm"
+DOC_NAME="vabamorf-${VERSION}.md"
 DEST_BASE="https://storage.bunnycdn.com/eestiword/vabamorf"
 
 if [[ -z "${BUNNY_KEY:-}" ]]; then
@@ -32,4 +33,4 @@ upload() {
 }
 
 upload "$RELEASE_DIR/$WASM_NAME" "$WASM_NAME" "application/wasm"
-upload "$RELEASE_DIR/ABI.md" "ABI.md" "text/markdown; charset=utf-8"
+upload "$RELEASE_DIR/$DOC_NAME" "$DOC_NAME" "text/markdown; charset=utf-8"

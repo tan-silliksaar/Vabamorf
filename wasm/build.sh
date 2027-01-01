@@ -9,6 +9,7 @@ RELEASE_DIR="$ROOT/release"
 DICT="$ROOT/dct/binary/et.dct"
 VERSION="$(sed -n 's/.*SPELL_ABI_VERSION = \([0-9][0-9]*\).*/\1/p' "$WASM_DIR/spell_abi.h" | head -n1)"
 WASM_NAME="vabamorf-${VERSION}.wasm"
+DOC_NAME="vabamorf-${VERSION}.md"
 
 if ! command -v emcc >/dev/null 2>&1; then
   echo "emcc (Emscripten) is required" >&2
@@ -70,6 +71,7 @@ emcc -O2 -DNDEBUG -fwasm-exceptions \
   -s EXPORTED_FUNCTIONS='["_spell_init","_spell_alloc","_spell_free","_spell_check","_spell_suggest","_spell_suggestion_ptr","_spell_suggestion_len","_spell_version"]' \
   -Wl,--gc-sections
 
-cp "$WASM_DIR/ABI.md" "$RELEASE_DIR/ABI.md"
+cp "$WASM_DIR/ABI.md" "$RELEASE_DIR/$DOC_NAME"
 echo "Wrote $RELEASE_DIR/$WASM_NAME"
-ls -l "$RELEASE_DIR/$WASM_NAME"
+echo "Wrote $RELEASE_DIR/$DOC_NAME"
+ls -l "$RELEASE_DIR/$WASM_NAME" "$RELEASE_DIR/$DOC_NAME"
