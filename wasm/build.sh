@@ -68,7 +68,7 @@ emcc -O2 -DNDEBUG -fwasm-exceptions \
   -s INITIAL_MEMORY=33554432 \
   -s STACK_SIZE=1048576 \
   -s SUPPORT_LONGJMP=0 \
-  -s EXPORTED_FUNCTIONS='["_spell_init","_spell_alloc","_spell_free","_spell_check","_spell_suggest","_spell_suggestion_ptr","_spell_suggestion_len","_spell_version"]' \
+  -s EXPORTED_FUNCTIONS='["_spell_init","_spell_register_dict","_spell_alloc","_spell_free","_spell_check","_spell_suggest","_spell_suggestion_ptr","_spell_suggestion_len","_spell_version"]' \
   -Wl,--gc-sections
 
 cp "$WASM_DIR/ABI.md" "$RELEASE_DIR/$DOC_NAME"

@@ -12,7 +12,7 @@ extern "C" {
 #endif
 
 enum {
-	SPELL_ABI_VERSION = 1
+	SPELL_ABI_VERSION = 2
 };
 
 enum {
@@ -27,6 +27,9 @@ enum {
 
 /* Loads the embedded Estonian dictionary. Returns SPELL_OK (0) on success. */
 int spell_init(void);
+
+/* Registers a UTF-8 custom dictionary. len == 0 clears it. Returns SPELL_OK (0) on success. */
+int spell_register_dict(const void *ptr, int len);
 
 /* Allocates a host-writable buffer of `len` bytes. Returns 0 on failure. */
 void *spell_alloc(int len);

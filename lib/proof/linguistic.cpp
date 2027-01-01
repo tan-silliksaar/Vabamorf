@@ -24,11 +24,16 @@ CFSString CLinguisticException::GetText() const
 
 void CLinguistic::Open(const CFSFileName &FileName)
 {
+	Open(FileName, CFSFileName());
+}
+
+void CLinguistic::Open(const CFSFileName &FileName, const CFSFileName &UserDictName)
+{
 	if (m_pMorph) {
 		throw CLinguisticException(CLinguisticException::MAINDICT, CLinguisticException::OPEN);
 	}
 	try {
-		m_pMorph=new ETMRFAS(0, FileName, FSTSTR(""));
+		m_pMorph=new ETMRFAS(0, FileName, UserDictName);
 	} catch(const VEAD&) {
 		Close();
 		throw CLinguisticException(CLinguisticException::MAINDICT, CLinguisticException::UNDEFINED);

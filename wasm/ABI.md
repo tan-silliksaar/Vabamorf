@@ -4,13 +4,13 @@ This document describes the stable C ABI exported by the browser spell-check mod
 
 | Item | Value |
 | --- | --- |
-| ABI version (`spell_version()`) | `1` |
-| WASM file name | `vabamorf-1.wasm` |
-| Descriptive file name | `vabamorf-1.md` |
+| ABI version (`spell_version()`) | `2` |
+| WASM file name | `vabamorf-2.wasm` |
+| Descriptive file name | `vabamorf-2.md` |
 | Text encoding | UTF-8 for every string |
 | Pointers | 32-bit offsets into the module linear memory (`exports.memory`) |
 
-EestiWord loads `vabamorf-1.wasm` from Rust through the browser `WebAssembly` API and calls the exports below. A TypeScript declaration file is not required.
+EestiWord loads `vabamorf-2.wasm` from Rust through the browser `WebAssembly` API and calls the exports below. A TypeScript declaration file is not required.
 
 Keep this ABI stable. Add new exports when the interface grows. Bump `spell_version()` when an existing call changes.
 
@@ -58,7 +58,7 @@ const imports = {
 };
 
 let memory;
-const { instance } = await WebAssembly.instantiateStreaming(fetch("vabamorf-1.wasm"), imports);
+const { instance } = await WebAssembly.instantiateStreaming(fetch("vabamorf-2.wasm"), imports);
 memory = instance.exports.memory;
 instance.exports._initialize();
 if (instance.exports.spell_init() !== 0) {
@@ -68,7 +68,7 @@ if (instance.exports.spell_init() !== 0) {
 
 Rust in the browser uses the same sequence: instantiate with those imports, call `_initialize`, then the `spell_*` exports.
 
-The Estonian analyzer lexicon is embedded in the module. `spell_init` loads it from WASM memory.
+The Estonian analyzer lexicon is embedded in the module. `spell_init` loads it from WASM memory. A custom dictionary is optional and is registered from host-supplied UTF-8 bytes with `spell_register_dict`. The module has no filesystem, so the host does not pass a file path.
 
 ## Exports
 
@@ -76,7 +76,7 @@ All functions use C names and WASM `i32` arguments and results. A pointer is an 
 
 ### `spell_version() -> i32`
 
-Returns the ABI version. Current value: `1`.
+Returns the ABI version. Current value: `2`.
 
 ### `spell_init() -> i32`
 
@@ -88,6 +88,46 @@ Loads the embedded dictionary.
 | `-4` | Internal initialization failure |
 | `-5` | Dictionary load failure |
 
+### `spell_register_dict(ptr: i32, len: i32) -> i32`
+
+Registers a custom dictionary from UTF-8 bytes already written into module memory. Call this after a successful `spell_init`. A later successful call replaces the previous custom dictionary. `len == 0` clears the custom dictionary and leaves only the embedded lexicon. `ptr` may be `0` when `len == 0`.
+
+The bytes are the Vabamorf user-lexicon text format, encoded as UTF-8:
+
+- Empty lines are ignored.
+- A comment line starts with `#`, then a space, then a non-space character.
+- Every other line is one `vmeta` analysis line: `SURFACE`, four spaces, then one or more analyses separated by four spaces. Each analysis is `STEM+ENDING //_CLASS_ FEATURES, //`.
+- A malformed entry fails the call.
+
+Example:
+
+```text
+# chat spelling
+l@xid    mine+sid //_V_ sid, //
+r66mu    rõõm+0 //_S_ adt, //    rõõm+0 //_S_ sg p, //    rõõm+0 //_S_ sg g, //
+```
+
+After that dictionary is registered, `spell_check` accepts `l@xid` and `r66mu`.
+
+| Argument | Type | Meaning |
+| --- | --- | --- |
+| `ptr` | `i32` | UTF-8 dictionary bytes. May be `0` only when `len == 0`. |
+| `len` | `i32` | Byte length. Must be `>= 0` and `<= 1048576`. |
+
+| Return | Meaning |
+| --- | --- |
+| `0` | Success |
+| `-1` | `spell_init` has not succeeded |
+| `-2` | Invalid pointer, negative length, length `> 1048576`, or an embedded NUL |
+| `-3` | Bytes are not valid UTF-8 |
+| `-4` | Internal error |
+| `-5` | Custom dictionary could not be loaded. The previous dictionary state is restored when possible. |
+| `-6` | Allocation failure while replacing the dictionary |
+
+The module copies the bytes. The host may free the input buffer after the call returns.
+
+**Allocator of the input buffer:** the host, via `spell_alloc`. The module only reads it.
+
 ### `spell_alloc(len: i32) -> i32`
 
 Allocates a host-writable buffer of `len` bytes.
@@ -98,7 +138,7 @@ Allocates a host-writable buffer of `len` bytes.
 
 Returns a pointer, or `0` if `len` is invalid or allocation fails.
 
-The host writes a UTF-8 word into this buffer, then passes the same pointer and length to `spell_check` or `spell_suggest`. The bytes are not required to include a trailing NUL.
+The host writes a UTF-8 word or custom dictionary into this buffer, then passes the same pointer and length to `spell_check`, `spell_suggest`, or `spell_register_dict`. The bytes are not required to include a trailing NUL.
 
 **Allocator:** the module. **Freer:** the host, with `spell_free(ptr, len)`.
 
@@ -155,13 +195,13 @@ Returns the UTF-8 byte length of suggestion `index`, or `0` if `index` is out of
 
 | Code | Name | Meaning |
 | --- | --- | --- |
-| `0` | `SPELL_OK` | Success for `spell_init`. For `spell_check`, `0` means the word is not accepted. |
-| `-1` | `SPELL_ERR_NOT_INIT` | `spell_check` or `spell_suggest` was called before a successful `spell_init` |
+| `0` | `SPELL_OK` | Success for `spell_init` and `spell_register_dict`. For `spell_check`, `0` means the word is not accepted. |
+| `-1` | `SPELL_ERR_NOT_INIT` | `spell_check`, `spell_suggest`, or `spell_register_dict` was called before a successful `spell_init` |
 | `-2` | `SPELL_ERR_INVALID_ARG` | Null pointer, negative length, oversized input, or embedded NUL |
 | `-3` | `SPELL_ERR_UTF8` | Input or a suggestion is not valid UTF-8 |
 | `-4` | `SPELL_ERR_INTERNAL` | Analyzer or runtime failure |
-| `-5` | `SPELL_ERR_DICT` | Embedded dictionary could not be loaded |
-| `-6` | `SPELL_ERR_NOMEM` | Reserved for allocation failure |
+| `-5` | `SPELL_ERR_DICT` | Embedded dictionary or custom dictionary could not be loaded |
+| `-6` | `SPELL_ERR_NOMEM` | Allocation failure |
 
 `spell_alloc` reports failure by returning `0`.
 
@@ -169,7 +209,8 @@ Returns the UTF-8 byte length of suggestion `index`, or `0` if `index` is out of
 
 1. Instantiate the module and call `_initialize`.
 2. Call `spell_init` and require `0`.
-3. `ptr = spell_alloc(len)`, write UTF-8 bytes at `ptr`.
-4. `spell_check(ptr, len)` or `spell_suggest(ptr, len)`.
-5. For suggestions, read each item with `spell_suggestion_ptr` / `spell_suggestion_len`.
-6. `spell_free(ptr, len)`.
+3. Optionally register a custom dictionary: `ptr = spell_alloc(len)`, write UTF-8 user-lexicon bytes at `ptr`, call `spell_register_dict(ptr, len)`, then `spell_free(ptr, len)`.
+4. `ptr = spell_alloc(len)`, write UTF-8 word bytes at `ptr`.
+5. `spell_check(ptr, len)` or `spell_suggest(ptr, len)`.
+6. For suggestions, read each item with `spell_suggestion_ptr` / `spell_suggestion_len`.
+7. `spell_free(ptr, len)`.

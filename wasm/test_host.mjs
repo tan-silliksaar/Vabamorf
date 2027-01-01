@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const wasmPath = path.join(root, "release", "vabamorf-1.wasm");
+const wasmPath = path.join(root, "release", "vabamorf-2.wasm");
 
 function makeImports(getMemory) {
   const view = () => new DataView(getMemory().buffer);
@@ -79,8 +79,9 @@ function check(name, cond, detail) {
   else console.log("OK  ", name, detail ?? "");
 }
 
-check("spell_version", e.spell_version() === 1, e.spell_version());
+check("spell_version", e.spell_version() === 2, e.spell_version());
 check("check before init", e.spell_check(0, 0) === -1, e.spell_check(0, 0));
+check("register before init", e.spell_register_dict(0, 0) === -1, e.spell_register_dict(0, 0));
 const initRc = e.spell_init();
 check("spell_init", initRc === 0, initRc);
 
@@ -116,6 +117,43 @@ check("terre suggestions", terre.n > 0 && terre.items.includes("tere"), terre);
 const oun = suggest("oun");
 check("oun suggestions include õun", oun.n > 0 && oun.items.includes("õun"), oun);
 check("invalid suggestion index", e.spell_suggestion_ptr(9999) === 0 && e.spell_suggestion_len(9999) === 0);
+
+function registerDict(text) {
+  const encoded = new TextEncoder().encode(text);
+  const ptr = encoded.length ? e.spell_alloc(encoded.length) : 0;
+  if (encoded.length && !ptr) throw new Error("spell_alloc failed for dictionary");
+  if (encoded.length) {
+    new Uint8Array(e.memory.buffer, ptr, encoded.length).set(encoded);
+  }
+  const rc = e.spell_register_dict(ptr, encoded.length);
+  if (encoded.length) e.spell_free(ptr, encoded.length);
+  return rc;
+}
+
+const laxidBefore = spell("l@xid");
+check("custom word rejected before register", laxidBefore === 0, laxidBefore);
+const customDict = [
+  "# chat spelling",
+  "l@xid    mine+sid //_V_ sid, //",
+  "r66mu    rõõm+0 //_S_ adt, //    rõõm+0 //_S_ sg p, //    rõõm+0 //_S_ sg g, //",
+  "",
+].join("\n");
+const registerRc = registerDict(customDict);
+check("register custom dict", registerRc === 0, registerRc);
+const laxidAfter = spell("l@xid");
+check("l@xid accepted after register", laxidAfter === 1, laxidAfter);
+const roomuAfter = spell("r66mu");
+check("r66mu accepted after register", roomuAfter === 1, roomuAfter);
+const tereAfter = spell("tere");
+check("tere still accepted", tereAfter === 1, tereAfter);
+const badRc = registerDict("not a valid lexicon line\n");
+check("malformed custom dict", badRc === -5, badRc);
+const laxidKept = spell("l@xid");
+check("l@xid still accepted after failed register", laxidKept === 1, laxidKept);
+const clearRc = e.spell_register_dict(0, 0);
+check("clear custom dict", clearRc === 0, clearRc);
+const laxidCleared = spell("l@xid");
+check("l@xid rejected after clear", laxidCleared === 0, laxidCleared);
 
 const failed = results.filter((r) => !r.ok);
 console.log(failed.length ? `FAILED ${failed.length}` : `PASSED ${results.length}`);

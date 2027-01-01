@@ -39,6 +39,13 @@ public:
 	void Open(const CFSFileName &FileName);
 
 /**
+* Initiates linguistic with an optional user lexicon. Throws exception on error.
+* @param[in] FileName Path to lexicon file.
+* @param[in] UserDictName Path to user lexicon. Empty means no user lexicon.
+*/
+	void Open(const CFSFileName &FileName, const CFSFileName &UserDictName);
+
+/**
 * De-initiates linguistic and frees up resources.
 */
 	void Close();
